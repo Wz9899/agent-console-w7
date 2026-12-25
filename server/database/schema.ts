@@ -412,6 +412,9 @@ export const agent = pgTable("agent", {
   hardGate: text("hard_gate"),
   status: varchar("status", { length: 32 }).notNull().default('unlisted'),
   summary: text("summary"),
+  constitution: text("constitution"),
+  workflowText: text("workflow_text"),
+  profileVersion: integer("profile_version").notNull().default(1),
   // System field: Creation time (auto-filled, do not modify)
   createdAt: customTimestamptz("_created_at", { precision: 3 }).notNull().default(sql`CURRENT_TIMESTAMP`),
   // System field: Creator (auto-filled, do not modify)
@@ -424,6 +427,18 @@ export const agent = pgTable("agent", {
     WHEN (current_setting('app.user_id'::text, true) = ''::text) THEN NULL`),
 }, (table) => [
   index("idx_agent_status").on(table.status),
+]);
+
+export const agentMemory = pgTable("agent_memory", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  agentId: uuid("agent_id").notNull(),
+  kind: varchar("kind", { length: 32 }).notNull().default('memory'),
+  title: varchar("title", { length: 200 }).notNull(),
+  content: text("content").notNull().default(''),
+  sourceIssueId: uuid("source_issue_id"),
+  createdAt: customTimestamptz("_created_at", { precision: 3 }).notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => [
+  index("idx_agent_memory_agent").on(table.agentId),
 ]);
 
 export const member = pgTable("member", {
@@ -463,6 +478,7 @@ export const member = pgTable("member", {
 // table aliases
 export const activityTable = activity;
 export const agentTable = agent;
+export const agentMemoryTable = agentMemory;
 export const appSettingTable = appSetting;
 export const approvalTable = approval;
 export const automationTable = automation;

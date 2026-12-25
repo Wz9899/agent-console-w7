@@ -7,6 +7,8 @@ import type {
   SaveDomainRequest,
   SkillUpsertRequest,
 } from '@shared/api.interface';
+import { AgentProfileService } from './agent-profile.service';
+import { AgentRunnerService } from './agent-runner.service';
 import { ConsoleAuthService } from './console-auth.service';
 import { ConsoleQueryService } from './console-query.service';
 
@@ -16,6 +18,8 @@ export class DirectoryController {
   constructor(
     private readonly auth: ConsoleAuthService,
     private readonly query: ConsoleQueryService,
+    private readonly runner: AgentRunnerService,
+    private readonly profile: AgentProfileService,
   ) {}
 
   @Get('search')
@@ -72,6 +76,45 @@ export class DirectoryController {
   async agentStatus(@Req() req: Request, @Param('id') id: string, @Body() body: { status?: string }) {
     const ctx = await this.auth.resolve(req);
     return this.query.updateAgentStatus(id, body?.status ?? '', ctx);
+  }
+
+  @Get('agents/:id/profile')
+  async agentProfile(@Param('id') id: string) {
+    return this.profile.getProfile(id);
+  }
+
+  @Post('agents/:id/compare')
+  async compareAgentMemory(@Param('id') id: string, @Body() body: { question?: string }) {
+    return this.profile.compareMemory(id, body?.question ?? '');
+  }
+
+  @Post('agents/:id/memory')
+  async addAgentMemory(
+    @Param('id') id: string,
+    @Body() body: { kind?: string; title?: string; content?: string },
+  ) {
+    return this.profile.addMemory(id, body ?? {});
+  }
+
+  @Post('agents/:id/skills/:skillId')
+  async attachAgentSkill(@Param('id') id: string, @Param('skillId') skillId: string) {
+    return this.profile.attachSkill(id, skillId);
+  }
+
+  @Get('skill-options')
+  async skillOptions() {
+    return this.profile.listSkills();
+  }
+
+  @Get('agent-hub')
+  async agentHub() {
+    return this.runner.list();
+  }
+
+  @Post('agent-hub/:key/invoke')
+  async invokeHubAgent(@Param('key') key: string, @Body() body: { question?: string }) {
+    // 纯本地子进程调用，不读数据库，登录态由类级 @NeedLogin 保证
+    return this.runner.invoke(key, body?.question ?? '');
   }
 
   @Get('skills')

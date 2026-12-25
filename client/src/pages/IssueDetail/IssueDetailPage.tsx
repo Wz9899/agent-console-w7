@@ -26,6 +26,8 @@ import { IssueDependencies } from './IssueDependencies';
 import { AssignPanel } from './AssignPanel';
 import { CredentialGateSection } from './CredentialGateSection';
 import { CredentialSubmitPanel } from './CredentialSubmitPanel';
+import { AgentRunPanel } from './AgentRunPanel';
+import { AcceptancePanel } from './AcceptancePanel';
 import { EditIssueDialog } from './EditIssueDialog';
 import { ApprovalPanel } from './ApprovalPanel';
 import { IssueTimeline, LinkedSkillsPanel } from './IssueTimeline';
@@ -213,6 +215,10 @@ const IssueDetailPage: React.FC = () => {
         domain={domain}
         canEdit={canEditCredentials}
       />
+
+      <AcceptancePanel issue={issue} canAccept={permissions.role === 'admin' || permissions.role === 'leader'} />
+
+      <AgentRunPanel issue={issue} canRun={canSubmitRole} />
 
       <CredentialSubmitPanel issue={issue} canSubmitRole={canSubmitRole} />
 

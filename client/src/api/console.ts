@@ -60,6 +60,52 @@ export interface EnginePatch {
   adapters?: FeishuAdapterInfo[];
 }
 
+export interface AgentProfileInfo {
+  agentId: string;
+  constitution: string;
+  workflow: string;
+  version: number;
+  memories: Array<{ id: string; kind: string; title: string; content: string; createdAt: string }>;
+}
+
+export const getAgentProfile = (id: string) => apiGet<AgentProfileInfo>(`/api/agents/${id}/profile`);
+export const addAgentMemory = (id: string, body: { kind?: string; title?: string; content?: string }) =>
+  apiPost<AgentProfileInfo>(`/api/agents/${id}/memory`, body);
+export const attachAgentSkill = (id: string, skillId: string) =>
+  apiPost<AgentProfileInfo>(`/api/agents/${id}/skills/${skillId}`);
+export interface CompareMemoryResult {
+  plain: { answer: string; elapsedMs: number };
+  withMemory: { answer: string; elapsedMs: number };
+  memoryUsed: string;
+}
+export const compareAgentMemory = (id: string, question: string) =>
+  apiPost<CompareMemoryResult>(`/api/agents/${id}/compare`, { question });
+
+export const listSkillOptions = () =>
+  apiGet<Array<{ id: string; name: string; version: number }>>('/api/skill-options');
+
+export interface HubAgentInfo {
+  id: string;
+  owner: string;
+  week: string;
+  name: string;
+  tags: string[];
+  domains: string[];
+}
+
+export interface HubInvokeResponse {
+  agent: string;
+  ok: boolean;
+  answer: string;
+  meta?: Record<string, unknown>;
+  error?: string;
+  elapsed_ms: number;
+}
+
+export const listHubAgents = () => apiGet<HubAgentInfo[]>('/api/agent-hub');
+export const invokeHubAgent = (key: string, question: string) =>
+  apiPost<HubInvokeResponse>(`/api/agent-hub/${key}/invoke`, { question });
+
 export const getMe = () => apiGet<MeResponse>('/api/me');
 export const getOverview = () => apiGet<OverviewResponse>('/api/me/overview');
 export const getNotifyPrefs = () => apiGet<NotifyPrefs>('/api/me/notify');
@@ -99,6 +145,12 @@ export const submitIssue = (
   id: string,
   credentials: Array<{ key: string; value?: string; link?: string }>,
 ) => apiPost<SubmitResult>(`/api/issues/${id}/submit`, { credentials });
+export const acceptIssue = (id: string, action: 'accept' | 'reject', comment: string) =>
+  apiPost<SubmitResult>(`/api/issues/${id}/accept`, { action, comment });
+export const runAgentOnIssue = (id: string) =>
+  apiPost<SubmitResult & { run: { agent: string; key: string; elapsedMs: number } }>(
+    `/api/issues/${id}/run-agent`,
+  );
 export const approveIssue = (id: string, action: 'approve' | 'reject', comment: string) =>
   apiPost<IssueDetailResponse>(`/api/issues/${id}/approve`, { action, comment });
 export const batchAssignIssues = (issueIds: string[], dto: AssignIssueRequest) =>

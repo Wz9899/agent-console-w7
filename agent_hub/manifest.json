@@ -1,0 +1,294 @@
+{
+ "agents": {
+  "wangzhuo_w4": {
+   "owner": "wangzhuo",
+   "week": "W4",
+   "adapter": "w4.py",
+   "name": "王卓 W4 手写 Agent Loop",
+   "tags": [
+    "loop",
+    "五层校验"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "yuyongjie_w4": {
+   "owner": "yuyongjie",
+   "week": "W4",
+   "adapter": "w4.py",
+   "name": "于永杰 W4 Agent Loop",
+   "tags": [
+    "loop"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "huofei_w4": {
+   "owner": "huofei",
+   "week": "W4",
+   "adapter": "w4.py",
+   "name": "霍飞 W4 五道闸门 Loop",
+   "tags": [
+    "loop",
+    "五道闸门"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "xiewenhao_w4": {
+   "owner": "xiewenhao",
+   "week": "W4",
+   "adapter": "w4.py",
+   "name": "解文豪 W4 Agent Loop",
+   "tags": [
+    "loop"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "panyao_w4": {
+   "owner": "panyao",
+   "week": "W4",
+   "adapter": "w4.py",
+   "name": "潘荣耀 W4 interview_matcher Loop",
+   "tags": [
+    "loop",
+    "面试匹配"
+   ],
+   "domains": [
+    "招聘"
+   ]
+  },
+  "chenhaoran_w4": {
+   "owner": "chenhaoran",
+   "week": "W4",
+   "adapter": "w4.py",
+   "name": "陈浩然 W4 Agent Loop",
+   "tags": [
+    "loop"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "lijianyi_w4": {
+   "owner": "lijianyi",
+   "week": "W4",
+   "adapter": "w4.py",
+   "name": "李建毅 W4 BugFixLoop",
+   "tags": [
+    "loop",
+    "缺陷修复"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "wangzhuo_w5": {
+   "owner": "wangzhuo",
+   "week": "W5",
+   "adapter": "w5.py",
+   "name": "王卓 W5 RAG 知识问答",
+   "tags": [
+    "rag"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "yuyongjie_w5": {
+   "owner": "yuyongjie",
+   "week": "W5",
+   "adapter": "w5.py",
+   "name": "于永杰 W5 RAG 问答",
+   "tags": [
+    "rag"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "huofei_w5": {
+   "owner": "huofei",
+   "week": "W5",
+   "adapter": "w5.py",
+   "name": "霍飞 W5 Agentic RAG",
+   "tags": [
+    "rag"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "xiewenhao_w5": {
+   "owner": "xiewenhao",
+   "week": "W5",
+   "adapter": "w5.py",
+   "name": "解文豪 W5 RAG Agent",
+   "tags": [
+    "rag"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "panyao_w5": {
+   "owner": "panyao",
+   "week": "W5",
+   "adapter": "w5.py",
+   "name": "潘荣耀 W5 RAG 问答",
+   "tags": [
+    "rag"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "chenhaoran_w5": {
+   "owner": "chenhaoran",
+   "week": "W5",
+   "adapter": "w5.py",
+   "name": "陈浩然 W5 RAG 问答",
+   "tags": [
+    "rag"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "lijianyi_w5": {
+   "owner": "lijianyi",
+   "week": "W5",
+   "adapter": "w5.py",
+   "name": "李建毅 W5 Cairn 知识库",
+   "tags": [
+    "rag"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "wangzhuo_w6": {
+   "owner": "wangzhuo",
+   "week": "W6",
+   "adapter": "w6.py",
+   "name": "王卓 W6 图引擎",
+   "tags": [
+    "graph",
+    "langgraph"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "yuyongjie_w6": {
+   "owner": "yuyongjie",
+   "week": "W6",
+   "adapter": "w6.py",
+   "name": "于永杰 W6 LangGraph 图",
+   "tags": [
+    "graph",
+    "langgraph"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "huofei_w6": {
+   "owner": "huofei",
+   "week": "W6",
+   "adapter": "w6.py",
+   "name": "霍飞 W6 Workflow Graph",
+   "tags": [
+    "graph",
+    "langgraph"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "panyao_w6": {
+   "owner": "panyao",
+   "week": "W6",
+   "adapter": "w6.py",
+   "name": "潘荣耀 W6 interview_matcher 图",
+   "tags": [
+    "graph",
+    "langgraph"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "chenhaoran_w6": {
+   "owner": "chenhaoran",
+   "week": "W6",
+   "adapter": "w6.py",
+   "name": "陈浩然 W6 LangGraph 图",
+   "tags": [
+    "graph",
+    "langgraph"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "xiewenhao_w6": {
+   "owner": "xiewenhao",
+   "week": "W6",
+   "adapter": "w6.py",
+   "name": "解文豪 W6 图(签名不匹配)",
+   "tags": [
+    "graph",
+    "langgraph"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "yanglinlin_w4": {
+   "owner": "yanglinlin",
+   "week": "W4",
+   "adapter": "w4.py",
+   "name": "杨琳琳 W4 Agent Loop",
+   "tags": [
+    "loop",
+    "反思"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "yanglinlin_w5": {
+   "owner": "yanglinlin",
+   "week": "W5",
+   "adapter": "w5.py",
+   "name": "杨琳琳 W5 RAG 问答",
+   "tags": [
+    "rag",
+    "证据闸门"
+   ],
+   "domains": [
+    "研发"
+   ]
+  },
+  "yanglinlin_w6": {
+   "owner": "yanglinlin",
+   "week": "W6",
+   "adapter": "w6.py",
+   "name": "杨琳琳 W6 LangGraph 图",
+   "tags": [
+    "graph",
+    "langgraph",
+    "规划"
+   ],
+   "domains": [
+    "研发"
+   ]
+  }
+ }
+}

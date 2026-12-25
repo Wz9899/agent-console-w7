@@ -96,6 +96,22 @@ export class IssuesController {
     return this.issues.submitIssue(id, body ?? { credentials: [] }, ctx);
   }
 
+  @Post(':id/accept')
+  async accept(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: { action?: 'accept' | 'reject'; comment?: string },
+  ) {
+    const ctx = await this.auth.resolve(req);
+    return this.issues.acceptIssue(id, body?.action === 'reject' ? 'reject' : 'accept', body?.comment ?? '', ctx);
+  }
+
+  @Post(':id/run-agent')
+  async runAgent(@Req() req: Request, @Param('id') id: string) {
+    const ctx = await this.auth.resolve(req);
+    return this.issues.runAgentOnIssue(id, ctx);
+  }
+
   @Post(':id/approve')
   async approve(@Req() req: Request, @Param('id') id: string, @Body() body: ApproveIssueInput) {
     const ctx = await this.auth.resolve(req);

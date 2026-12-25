@@ -93,6 +93,8 @@ const InfoField: React.FC<{ label: string; children: React.ReactNode }> = ({
   </div>
 );
 
+import { AgentProfileSection } from './AgentProfileSection';
+
 const AgentDetailPage: React.FC = () => {
   const { effectivePermissions } = useRolePreview();
   const params = useParams<{ id: string }>();
@@ -656,6 +658,8 @@ const AgentDetailPage: React.FC = () => {
           </div>
         </section>
       </div>
+
+      <AgentProfileSection agentId={agentId} />
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">

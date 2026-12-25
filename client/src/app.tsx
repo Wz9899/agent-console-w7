@@ -15,6 +15,7 @@ const TeamPage = lazy(() => import('./pages/Team/TeamPage'));
 const MemberDetailPage = lazy(() => import('./pages/MemberDetail/MemberDetailPage'));
 const AgentDetailPage = lazy(() => import('./pages/AgentDetail/AgentDetailPage'));
 const AgentsPage = lazy(() => import('./pages/Agents/AgentsPage'));
+const AgentHubPage = lazy(() => import('./pages/AgentHub/AgentHubPage'));
 const OnboardingPage = lazy(() => import('./pages/Onboarding/OnboardingPage'));
 const SkillsPage = lazy(() => import('./pages/Skills/SkillsPage'));
 const ReportsPage = lazy(() => import('./pages/Reports/ReportsPage'));
@@ -54,6 +55,7 @@ const RoutesComponent = () => {
         <Route path="team/member/:id" element={page(<MemberDetailPage />)} />
         <Route path="team/agent/:id" element={page(<AgentDetailPage />)} />
         <Route path="agents" element={page(<AgentsPage />)} />
+        <Route path="agent-hub" element={page(<AgentHubPage />)} />
         <Route path="onboarding" element={page(<OnboardingPage />)} />
         <Route path="skills" element={page(<SkillsPage />)} />
         <Route path="reports" element={page(<ReportsPage />)} />

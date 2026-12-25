@@ -7,9 +7,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import {
   activityTable,
+  agentMemoryTable,
   agentTable,
   approvalTable,
   domainConfigTable,
@@ -63,6 +64,7 @@ import {
   type LookupMaps,
 } from './console.mapper';
 import { asStringArray, round2 } from './console.util';
+import { AgentRunnerService } from './agent-runner.service';
 import { RouteService } from './route.service';
 import { SettingsService } from './settings.service';
 
@@ -88,6 +90,7 @@ export class IssueService {
     private readonly chains: ChainService,
     private readonly routes: RouteService,
     private readonly settings: SettingsService,
+    private readonly runner: AgentRunnerService,
   ) {}
 
   private async requireIssue(issueId: string): Promise<{ issue: IssueRow; chain: ChainRow; siblings: IssueRow[] }> {
@@ -778,7 +781,134 @@ export class IssueService {
     return this.getIssueDetail(issueId, ctx);
   }
 
-  async submitIssue(issueId: string, input: SubmitCredentialsInput, ctx: AuthContext): Promise<SubmitResult> {
+  /** 手动触发：让承接该环节的智能体真跑一次，把答案当凭证提交并过门禁。 */
+  async runAgentOnIssue(
+    issueId: string,
+    ctx: AuthContext,
+  ): Promise<SubmitResult & { run: { agent: string; key: string; elapsedMs: number } }> {
+    const { issue, chain, siblings } = await this.requireIssue(issueId);
+    if (!this.auth.canViewChain(chain, siblings, ctx.member)) {
+      throw new ForbiddenException('无权查看该环节');
+    }
+    if (ctx.member.role !== 'admin' && ctx.member.role !== 'leader' && !ctx.permissions.canDispatch) {
+      throw new ForbiddenException('仅组长或管理员可让智能体执行');
+    }
+    if (issue.assigneeType !== 'agent' || !issue.assigneeAgentId) {
+      throw new BadRequestException('该环节未指派给智能体，不能调用');
+    }
+    const agentRows = await this.db
+      .select()
+      .from(agentTable)
+      .where(eq(agentTable.id, issue.assigneeAgentId))
+      .limit(1);
+    if (agentRows.length === 0) throw new NotFoundException('承接智能体不存在');
+    const agent = agentRows[0];
+    const match = /hub\.py\s+(\S+)/.exec(agent.entryCmd ?? '');
+    if (!match) throw new BadRequestException('该智能体没有配置 hub.py 入口，无法调用');
+    const agentKey = match[1];
+
+    const { effective: required } = await this.loadEffectiveRequirements(issue);
+    const lines = [issue.title, issue.description ?? ''];
+    if (required.length > 0) {
+      lines.push(`请交付凭证：${required.map((r) => String(r.name ?? r.key)).join('、')}`);
+    }
+    const question = lines.filter((v) => v && v.trim()).join('\n');
+
+    const pastMemories = await this.db
+      .select()
+      .from(agentMemoryTable)
+      .where(eq(agentMemoryTable.agentId, agent.id))
+      .orderBy(desc(agentMemoryTable.createdAt))
+      .limit(6);
+    const memoryText = pastMemories
+      .filter((m) => m.kind === 'memory' && m.sourceIssueId !== issue.id)
+      .slice(0, 3)
+      .map((m) => `${m.title}：${m.content.slice(0, 120)}`)
+      .join('；');
+
+    const run = await this.runner.invoke(agentKey, question, 300_000, memoryText);
+    const seconds = (run.elapsed_ms / 1000).toFixed(1);
+    await this.logIssue(
+      agent.name,
+      'agent_run',
+      chain.id,
+      issue.id,
+      run.ok ? `智能体「${agent.name}」执行完成（${seconds}s）` : `智能体「${agent.name}」执行失败：${String(run.error ?? '').slice(0, 200)}`,
+      [],
+      'agent',
+      { agentKey, ok: run.ok, elapsedMs: run.elapsed_ms, meta: run.meta ?? {} },
+    );
+    if (!run.ok) throw new BadRequestException(`智能体执行失败：${String(run.error ?? '').slice(0, 200)}`);
+
+    const answer = (run.answer ?? '').trim();
+    await this.db.insert(agentMemoryTable).values({
+      agentId: agent.id,
+      kind: 'memory',
+      title: `完成环节：${issue.title}`.slice(0, 200),
+      content: answer.slice(0, 800),
+      sourceIssueId: issue.id,
+    });
+    await this.db
+      .update(agentTable)
+      .set({ runs: (agent.runs ?? 0) + 1 })
+      .where(eq(agentTable.id, agent.id));
+    const credentials = required.map((r) => ({ key: String(r.key), value: answer }));
+    const result = await this.submitIssue(issueId, { credentials }, ctx, {
+      name: agent.name,
+      actorType: 'agent',
+    });
+    return { ...result, run: { agent: agent.name, key: agentKey, elapsedMs: run.elapsed_ms } };
+  }
+
+  /** 人工验收：智能体交完凭证后，组长/管理员点通过或退回。 */
+  async acceptIssue(
+    issueId: string,
+    action: 'accept' | 'reject',
+    comment: string,
+    ctx: AuthContext,
+  ): Promise<SubmitResult> {
+    const { issue, chain, siblings } = await this.requireIssue(issueId);
+    if (!this.auth.canViewChain(chain, siblings, ctx.member)) {
+      throw new ForbiddenException('无权查看该环节');
+    }
+    if (ctx.member.role !== 'admin' && ctx.member.role !== 'leader') {
+      throw new ForbiddenException('仅组长或管理员可验收');
+    }
+    if (issue.status !== 'waiting_acceptance') {
+      throw new BadRequestException('当前状态不是待验收');
+    }
+    const now = new Date();
+    const reason = (comment ?? '').trim();
+    if (action === 'reject') {
+      if (!reason) throw new BadRequestException('退回必须写明原因');
+      await this.db
+        .update(issueTable)
+        .set({ status: 'rework', rejectionReason: reason, completedAt: null, updatedAt: now })
+        .where(eq(issueTable.id, issue.id));
+      await this.logIssue(ctx.member.name, 'issue_rejected', chain.id, issue.id, `验收退回：${reason}`);
+      return { ok: false, status: 'rework', message: `已退回：${reason}` };
+    }
+    const credentials = Array.isArray(issue.credentials)
+      ? (issue.credentials as unknown as CredentialValue[])
+      : [];
+    await this.markDone(issue.id, chain.id, now, credentials);
+    await this.logIssue(ctx.member.name, 'issue_accepted', chain.id, issue.id, '验收通过并收口');
+    const handoff = await this.afterIssueDone(chain.id, issue, ctx.member.name);
+    return {
+      ok: true,
+      status: 'done',
+      message: `验收通过，已收口${handoff.length > 0 ? `；解锁下游：${handoff.join('、')}` : ''}`,
+    };
+  }
+
+  async submitIssue(
+    issueId: string,
+    input: SubmitCredentialsInput,
+    ctx: AuthContext,
+    actor?: { name: string; actorType: 'human' | 'agent' },
+  ): Promise<SubmitResult> {
+    const actorName = actor?.name ?? ctx.member.name;
+    const actorType = actor?.actorType ?? 'human';
     const { issue, chain, siblings } = await this.requireIssue(issueId);
     if (!this.auth.canViewChain(chain, siblings, ctx.member)) {
       throw new ForbiddenException('无权查看该环节');
@@ -833,7 +963,7 @@ export class IssueService {
         source:
           typeof req.source === 'string' ? (req.source as CredentialValue['source']) : 'manual',
         submittedAt: new Date().toISOString(),
-        submittedBy: ctx.member.name,
+        submittedBy: actorName,
       });
     }
     const missingNames: string[] = [];
@@ -874,7 +1004,7 @@ export class IssueService {
         })
         .where(eq(issueTable.id, issue.id));
       await this.logIssue(
-        ctx.member.name,
+        actorName,
         'issue_rejected',
         chain.id,
         issue.id,
@@ -889,6 +1019,29 @@ export class IssueService {
         message: `缺少或不合格凭证：${missingDetails.join('；')}，已自动退回`,
         missing: missingNames,
       };
+    }
+
+    if (actorType === 'agent') {
+      // 智能体交的活要人验收：先挂待验收，等组长/管理员点通过
+      await this.db
+        .update(issueTable)
+        .set({
+          credentials: stored,
+          status: 'waiting_acceptance',
+          rejectionReason: '',
+          updatedAt: now,
+        })
+        .where(eq(issueTable.id, issue.id));
+      await this.logIssue(
+        actorName,
+        'issue_submitted',
+        chain.id,
+        issue.id,
+        '智能体已交凭证，等待人工验收',
+        [],
+        'agent',
+      );
+      return { ok: true, status: 'waiting_acceptance', message: '凭证齐全，等待人工验收' };
     }
 
     if (issue.requiresApproval) {
@@ -908,13 +1061,13 @@ export class IssueService {
         level: 'leader',
         status: 'pending',
       });
-      await this.logIssue(ctx.member.name, 'issue_submitted', chain.id, issue.id, '凭证齐全，进入审批队列（组长级）');
+      await this.logIssue(actorName, 'issue_submitted', chain.id, issue.id, '凭证齐全，进入审批队列（组长级）', [], actorType);
       return { ok: true, status: 'waiting_approval', message: '凭证齐全，已提交审批（组长级）' };
     }
 
     await this.markDone(issue.id, chain.id, now, stored);
-    await this.logIssue(ctx.member.name, 'issue_done', chain.id, issue.id, '凭证齐全，验收通过并收口');
-    const handoff = await this.afterIssueDone(chain.id, issue, ctx.member.name);
+    await this.logIssue(actorName, 'issue_done', chain.id, issue.id, '凭证齐全，验收通过并收口', [], actorType);
+    const handoff = await this.afterIssueDone(chain.id, issue, actorName);
     return {
       ok: true,
       status: 'done',

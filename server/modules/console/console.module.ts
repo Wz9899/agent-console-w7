@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AgentProfileService } from './agent-profile.service';
+import { AgentRunnerService } from './agent-runner.service';
 import { AuditController } from './audit.controller';
 import { AuditService } from './audit.service';
 import { AutomationsController } from './automations.controller';
@@ -37,6 +39,8 @@ import { SettingsService } from './settings.service';
     OnboardingController,
   ],
   providers: [
+    AgentRunnerService,
+    AgentProfileService,
     ConsoleAuthService,
     SettingsService,
     RouteService,
