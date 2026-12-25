@@ -4,7 +4,11 @@ import os
 import sys
 
 HUB = os.path.dirname(os.path.abspath(__file__))
-REPOS = os.path.join(os.path.dirname(HUB), "src-repos")
+_REPO_CANDIDATES = [
+    os.path.join(os.path.dirname(HUB), "src-repos"),
+    os.path.join(os.path.dirname(os.path.dirname(HUB)), "src-repos"),
+]
+REPOS = next((p for p in _REPO_CANDIDATES if os.path.isdir(p)), _REPO_CANDIDATES[0])
 
 
 def load_env():

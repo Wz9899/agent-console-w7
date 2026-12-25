@@ -13,7 +13,14 @@ from _common import REPOS, emit, install_xiewenhao_shim, load_env, run_cli  # no
 
 load_env()
 owner, question, outfile = sys.argv[1], sys.argv[2], sys.argv[3]
-W5_ZHUO = r"C:\Users\user\Desktop\AI\agent-lab\W5\RAG知识问答"
+
+def _homework(name, fallback):
+    """优先用交接包里的 wangzhuo-homework/<name>，没有就退回本机绝对路径。"""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    cand = os.path.join(root, "wangzhuo-homework", name)
+    return cand if os.path.isdir(cand) else fallback
+
+W5_ZHUO = _homework("w5", r"C:\Users\user\Desktop\AI\agent-lab\W5\RAG知识问答")
 
 
 def wangzhuo():

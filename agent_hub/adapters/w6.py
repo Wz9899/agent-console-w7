@@ -12,7 +12,14 @@ from _common import REPOS, emit, install_xiewenhao_shim, load_env, run_cli  # no
 
 load_env()
 owner, question, outfile = sys.argv[1], sys.argv[2], sys.argv[3]
-W6_ZHUO = r"C:\Users\user\Desktop\AI\agent-lab\W6\workflow-graph"
+
+def _homework(name, fallback):
+    """优先用交接包里的 wangzhuo-homework/<name>，没有就退回本机绝对路径。"""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    cand = os.path.join(root, "wangzhuo-homework", name)
+    return cand if os.path.isdir(cand) else fallback
+
+W6_ZHUO = _homework("w6", r"C:\Users\user\Desktop\AI\agent-lab\W6\workflow-graph")
 
 
 def wangzhuo():
@@ -81,7 +88,7 @@ def chenhaoran():
     sys.path.insert(0, root)
     os.chdir(root)
     import rag_workflow as rw
-    rw.DOCS_DIR = r"C:\Users\user\Desktop\AI\agent-lab\W5\RAG知识问答\kb"
+    rw.DOCS_DIR = os.path.join(_homework("w5", r"C:\Users\user\Desktop\AI\agent-lab\W5\RAG知识问答"), "kb")
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rw.CHUNKS = rw.load_chunks()

@@ -13,9 +13,16 @@ from _common import REPOS, emit, load_env, run_cli  # noqa: E402
 load_env()
 owner, question, outfile = sys.argv[1], sys.argv[2], sys.argv[3]
 
+def _homework(name, fallback):
+    """优先用交接包里的 wangzhuo-homework/<name>，没有就退回本机绝对路径。"""
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    cand = os.path.join(root, "wangzhuo-homework", name)
+    return cand if os.path.isdir(cand) else fallback
+
+
 
 def wangzhuo():
-    root = r"C:\Users\user\Desktop\AI\agent-lab\W3\W4作业_高分示例"
+    root = _homework("w4", r"C:\Users\user\Desktop\AI\agent-lab\W3\W4作业_高分示例")
     sys.path.insert(0, root)
     os.chdir(root)
     import agent_loop
